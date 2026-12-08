@@ -12,7 +12,7 @@
 - [x] Phase 3: Classes, objects, decorators and CLI (Python) - First Version Complete
 - [x] Phase 4: Python and Go tests - Completed; all tests pass
 - [x] Phase 5: Porting core logic to Go (Structs & Methods) - Completed
-- [ ] Phase 6: Author Stats & Aggregation (Python + Go parity) - In Progress
+- [x] Phase 6: Author Stats & Aggregation (Python + Go parity) - Completed
 - [ ] Phase 7: JSON Persistence & Export (Python + Go parity)
 
 ## Session & Progress Notes
@@ -22,9 +22,10 @@
 - **Phase 4 Complete (Test Harnesses):**
   - **Python (`unittest`):** `tests/__init__.py`, `tests/test_models.py`, `tests/test_git_parser.py`, and `tests/test_main.py` contain 20 passing tests covering model validation, `parse_records`, real-Git integration (full `%B` message bodies, `--max-count` limits, duplicate prevention), mocked invalid `max_count` checks, CLI error handling, and both CLI launch styles. `.vscode/settings.json` configures VS Code `unittest` discovery.
   - **Go (test-first):** Initialized `go/go.mod` (`github.com/jhardin22/DevPulse/go`) and wrote tests for the models and parser. The user reports that all Go tests pass.
-- **Remaining Python work:** The CLI reports loaded commits up to `--max-count` (default 50), not necessarily the repository's full history. Author breakdowns and top contributors described in `README.md` are part of Phase 6. NUL framing assumes formatted Git fields contain no NUL characters.
+- **Python CLI scope:** The CLI reports statistics for loaded commits up to `--max-count` (default 50), not necessarily the repository's full history. NUL framing assumes formatted Git fields contain no NUL characters.
 - **Phase 5 Go Port (Completed & Merged):** Implemented `Commit`/`Repository` structs and methods in `go/models.go`, `ParseRecords`/`ParseGitLog` in `go/parser.go` using `exec.CommandContext` with separate arguments, the CLI (`run` + `main`) in `go/main.go`, and CLI tests in `go/main_test.go`. PR #2 (`feature/go-api-build` -> `main`, commit `e4d63b4`) is merged.
-- **Phase 6 Progress:** Python `AuthorStats` is implemented in `python/models.py`; its tests in `tests/test_models.py` cover values, equality, immutability, boundaries, and invalid fields. Python `aggregate_authors` is implemented in `python/stats.py`, with tests for empty input, counts, shares, sorting, timezone ordering, and invalid timestamps in `tests/test_stats.py`. The user's focused model and stats test commands exited successfully. Next, add Python CLI integration, writing tests first.
+- **Phase 6 Python:** `AuthorStats` in `python/models.py` and `aggregate_authors` in `python/stats.py` have model and aggregation tests. `python/main.py` displays a contributor breakdown and supports `--top`; CLI tests cover the breakdown, limit, and error handling. The user's full Python unittest discovery command exited successfully.
+- **Phase 6 Go:** `AuthorStats` and `NewAuthorStats` are implemented in `go/models.go`, with validation tests in `go/author_stats_test.go`. `AggregateAuthors` is implemented in `go/stats.go`; `go/stats_test.go` covers empty input, counts, shares, sorting, timezone ordering, and invalid timestamps. `go/main.go` implements `--top`, prints `Loaded commits:` followed by the contributor breakdown table matching Python's order, and `go/main_test.go` tests CLI parity and `--top` validation. The user ran `go test -v .` with exit code 0 after updating `go/main.go`. Go's exported struct fields remain mutable and direct struct literals bypass constructor validation.
 - **Phase 6 Plan — Author Stats & Aggregation (Python + Go parity, Hybrid Option 2):**
   - **Branch:** `feature/author-stats-and-aggregation` (confirmed by the user's previously selected `git status` output; may have changed since).
   - **Architecture (Option 2 — Hybrid Schema vs. Logic):**
