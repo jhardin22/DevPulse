@@ -73,3 +73,36 @@ func (r *Repository) AddCommit(commit Commit) {
 func (r *Repository) TotalCommits() int {
 	return len(r.Commits)
 }
+
+// AuthorStats holds aggregated commit statistics for one author
+type AuthorStats struct {
+	Author       string
+	CommitCount  int
+	SharePercent float64
+	FirstCommit  string
+	LastCommit   string
+}
+
+// NewAuthorStats validates and returns author statistics.
+func NewAuthorStats(author string, count int, share float64, first, last string) (AuthorStats, error) {
+	if author == "" {
+		return AuthorStats{}, errors.New("author must be a non-empty string")
+	}
+	if count < 1 {
+		return AuthorStats{}, errors.New("commit count must be positive")
+	}
+	if !(share >= 0 && share <= 100) {
+		return AuthorStats{}, errors.New("share percent must be between 0 and 100")
+	}
+	if first == "" || last == "" {
+		return AuthorStats{}, errors.New("commit timestamps must not be empty")
+	}
+
+	return AuthorStats{
+		Author:       author,
+		CommitCount:  count,
+		SharePercent: share,
+		FirstCommit:  first,
+		LastCommit:   last,
+	}, nil
+}
