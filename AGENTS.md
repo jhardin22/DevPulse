@@ -13,7 +13,7 @@
 - [x] Phase 4: Python and Go tests - Completed; all tests pass
 - [x] Phase 5: Porting core logic to Go (Structs & Methods) - Completed
 - [x] Phase 6: Author Stats & Aggregation (Python + Go parity) - Completed
-- [ ] Phase 7: JSON Persistence & Export (Python + Go parity)
+- [ ] Phase 7: JSON Persistence & Export (Python + Go parity) - Starting
 
 ## Session & Progress Notes
 - **Phase 2 Complete:** `python/models.py` defines `Commit` and `Repository` using `@dataclass` and `pathlib.Path`. Pylance found no syntax errors; focused runtime checks passed for fields, equality, frozen commits, hash and author validation, path normalization, independent commit lists, adding and counting commits, and invalid input and path errors.
@@ -24,30 +24,14 @@
   - **Go (test-first):** Initialized `go/go.mod` (`github.com/jhardin22/DevPulse/go`) and wrote tests for the models and parser. The user reports that all Go tests pass.
 - **Python CLI scope:** The CLI reports statistics for loaded commits up to `--max-count` (default 50), not necessarily the repository's full history. NUL framing assumes formatted Git fields contain no NUL characters.
 - **Phase 5 Go Port (Completed & Merged):** Implemented `Commit`/`Repository` structs and methods in `go/models.go`, `ParseRecords`/`ParseGitLog` in `go/parser.go` using `exec.CommandContext` with separate arguments, the CLI (`run` + `main`) in `go/main.go`, and CLI tests in `go/main_test.go`. PR #2 (`feature/go-api-build` -> `main`, commit `e4d63b4`) is merged.
-- **Phase 6 Python:** `AuthorStats` in `python/models.py` and `aggregate_authors` in `python/stats.py` have model and aggregation tests. `python/main.py` displays a contributor breakdown and supports `--top`; CLI tests cover the breakdown, limit, and error handling. The user's full Python unittest discovery command exited successfully.
-- **Phase 6 Go:** `AuthorStats` and `NewAuthorStats` are implemented in `go/models.go`, with validation tests in `go/author_stats_test.go`. `AggregateAuthors` is implemented in `go/stats.go`; `go/stats_test.go` covers empty input, counts, shares, sorting, timezone ordering, and invalid timestamps. `go/main.go` implements `--top`, prints `Loaded commits:` followed by the contributor breakdown table matching Python's order, and `go/main_test.go` tests CLI parity and `--top` validation. The user ran `go test -v .` with exit code 0 after updating `go/main.go`. Go's exported struct fields remain mutable and direct struct literals bypass constructor validation.
-- **Phase 6 Plan — Author Stats & Aggregation (Python + Go parity, Hybrid Option 2):**
-  - **Branch:** `feature/author-stats-and-aggregation` (confirmed by the user's previously selected `git status` output; may have changed since).
-  - **Architecture (Option 2 — Hybrid Schema vs. Logic):**
-    - Keep `AuthorStats` data structures in `python/models.py` and `go/models.go` (matching the existing `models` vs. `parser` split and keeping all Phase 7 JSON-serializable schemas together).
-    - Place aggregation and formatting/top-N logic in dedicated modules: `python/stats.py` and `go/stats.go`.
-  1. **Data Model (`AuthorStats`) designed for Phase 7 JSON readiness:**
-     - Fields (snake_case for Python & Go JSON tags in Phase 7): `author` (`str`/`string`), `commit_count` (`int`), `share_percent` (`float`/`float64`), `first_commit` (`str`/`string`, ISO-8601/RFC3339), `last_commit` (`str`/`string`, ISO-8601/RFC3339).
-     - `AuthorStats` is immutable/value data (`@dataclass(frozen=True)` in Python; value struct in Go) with validation (`author` non-empty, `commit_count >= 1`, `0.0 <= share_percent <= 100.0`).
-  2. **Aggregation & Timestamp Parsing (`python/stats.py`, `go/stats.go`):**
-     - `aggregate_authors(commits)` / `AggregateAuthors(commits []Commit) ([]AuthorStats, error)` accepts commits (or `Repository.commits`) and returns sorted `[]AuthorStats`.
-     - Parse `%aI` commit timestamps into timezone-aware instants (`datetime.fromisoformat` in Python 3.11+, `time.Parse(time.RFC3339, ...)` in Go) before comparing min/max—reject empty/invalid or naive timestamps rather than silently misordering across timezones.
-     - Preserve the original timestamp string of the earliest/latest commit for `first_commit` and `last_commit`.
-     - Compute `commit_count` and `share_percent` (rounded cleanly at presentation time or stored as float; return empty list cleanly if `commits` is empty to avoid division by zero).
-     - Sort deterministically: descending by `commit_count`, then ascending alphabetically by `author` (case-sensitive UTF-8/codepoint order for exact Python/Go parity).
-  3. **CLI & Testing:**
-     - Add `--top N` (and `top_authors` / top-N slicing helper) to both `python/main.py` and `go/main.go` (rejecting `--top < 1` with exit code `2` like `--max-count`).
-     - Print loaded commit count plus a clean contributor breakdown table.
-     - Add unit tests in `tests/test_stats.py`, `tests/test_models.py`, `tests/test_main.py`, and Go `go/stats_test.go`, `go/main_test.go` (updating exact stdout match assertions in `go/main_test.go`).
-- **Phase 7 Plan — JSON Persistence & Export (Deferred from Phase 6):**
-  - Define a shared JSON report schema wrapping repository path, total commits, and `AuthorStats` list (using `json`/`dataclasses.asdict` in Python and `encoding/json` in Go).
-  - Add `--json` (stdout) and `--output <path>` (file export) flags.
-  - **Security notes to cover:** validate `--output` paths against unintended overwrites/traversal, write files with restrictive permissions (`0600`), and exclude author emails (`%ae`) by default to limit PII in exported artifacts.
+- **Phase 6 Complete & Merged:** PR #3 (`feature/author-stats-and-aggregation` -> `main`, commit `b344a77`) is merged, and local `main` is synced cleanly with `.gitignore` in place.
+  - **Python:** `AuthorStats` (`python/models.py`), `aggregate_authors` (`python/stats.py`), and `--top` / contributor table output (`python/main.py`). All 33 `unittest` tests pass (`tests/test_models.py`, `tests/test_git_parser.py`, `tests/test_stats.py`, `tests/test_main.py`).
+  - **Go:** `AuthorStats`/`NewAuthorStats` (`go/models.go`), `AggregateAuthors` (`go/stats.go`), and `--top` / contributor table output (`go/main.go`). All Go tests (`go test -v .`) pass (`go/author_stats_test.go`, `go/stats_test.go`, `go/main_test.go`, plus existing core tests). Go's exported struct fields remain mutable and direct struct literals bypass constructor validation.
+- **Phase 7 Plan — JSON Persistence & Export (Python + Go parity):**
+  - **Workflow:** User is creating a GitHub issue and cutting a linked feature branch via `gh` CLI (`gh issue create` + `gh issue develop ... --checkout`).
+  - Define a shared JSON report schema wrapping repository path, total loaded commits, and `AuthorStats` list (using `json`/`dataclasses.asdict` in Python and `encoding/json` with `snake_case` JSON struct tags in Go).
+  - Add `--json` (stdout) and `--output <path>` (file export) flags in both `python/main.py` and `go/main.go`, respecting `--max-count` and `--top`.
+  - **Security notes to cover:** validate `--output` paths against unintended overwrites/traversal/directory targets, write files with restrictive permissions (`0600`), and exclude author emails (`%ae`) by default to limit PII in exported artifacts.
 - **Collaboration:** The user prefers to enter code by hand; ask before making changes and obtain explicit permission naming each file.
 
 ## Key Coding Conventions
